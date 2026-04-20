@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>読書ログ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #F7F4EE;
+  --surface: #FFFFFF;
+  --ink: #1A1208;
+  --ink2: #6B5E4E;
+  --ink3: #A8998A;
+  --accent: #8B4513;
+  --accent2: #C4813A;
+  --green: #3B6D11;
+  --green-bg: #EAF3DE;
+  --blue: #185FA5;
+  --blue-bg: #E6F1FB;
+  --gray-bg: #F1EFE8;
+  --border: rgba(139,69,19,0.15);
+  --border2: rgba(139,69,19,0.25);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); font-family: 'Noto Sans JP', sans-serif; color: var(--ink); }
+
+/* ======= AUTH SCREEN ======= */
+#auth-screen {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 40px 20px; text-align: center;
+}
+.auth-logo { font-family: 'Noto Serif JP', serif; font-size: 48px; margin-bottom: 8px; }
+.auth-title { font-family: 'Noto Serif JP', serif; font-size: 26px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
+.auth-sub { font-size: 14px; color: var(--ink2); margin-bottom: 40px; line-height: 1.7; }
+.google-btn {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 28px; background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 50px; cursor: pointer; font-size: 15px; font-weight: 500;
+  color: var(--ink); font-family: 'Noto Sans JP', sans-serif;
+  box-shadow: 0 2px 8px rgba(139,69,19,0.08); transition: all 0.2s;
+}
+.google-btn:hover { box-shadow: 0 4px 16px rgba(139,69,19,0.15); transform: translateY(-1px); }
+.google-btn svg { width: 20px; height: 20px; }
+
+/* ======= MAIN APP ======= */
+#main-app { display: none; flex-direction: column; min-height: 100vh; max-width: 480px; margin: 0 auto; background: var(--surface); }
+
+/* Header */
+.app-header { padding: 16px 20px 0; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.header-logo { font-family: 'Noto Serif JP', serif; font-size: 20px; font-weight: 600; color: var(--accent); }
+.header-user { display: flex; align-items: center; gap: 8px; }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border2); object-fit: cover; }
+.user-avatar-placeholder { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 13px; color: white; font-weight: 500; }
+.signout-btn { background: none; border: none; cursor: pointer; color: var(--ink3); font-size: 12px; font-family: 'Noto Sans JP', sans-serif; padding: 4px 8px; }
+.tabs { display: flex; }
+.tab { flex: 1; padding: 10px 0; border: none; background: none; cursor: pointer; font-size: 13px; color: var(--ink3); border-bottom: 2px solid transparent; transition: all 0.15s; font-family: 'Noto Sans JP', sans-serif; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+
+/* Content */
+.content { flex: 1; padding: 16px; overflow-y: auto; background: var(--bg); }
+
+/* Search */
+.search-wrap { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 50px; padding: 8px 16px; margin-bottom: 14px; }
+.search-wrap input { flex: 1; border: none; background: none; font-size: 14px; color: var(--ink); font-family: 'Noto Sans JP', sans-serif; outline: none; }
+.search-wrap input::placeholder { color: var(--ink3); }
+
+/* Section */
+.section-label { font-size: 11px; font-weight: 500; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.8px; margin: 16px 0 8px; }
+
+/* Book card */
+.book-card {
+  display: flex; gap: 12px; padding: 14px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px;
+  cursor: pointer; transition: all 0.15s;
+}
+.book-card:hover { border-color: var(--border2); box-shadow: 0 2px 12px rgba(139,69,19,0.08); }
+.book-cover {
+  width: 50px; height: 70px; border-radius: 4px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 26px;
+}
+.book-info { flex: 1; min-width: 0; }
+.book-title { font-family: 'Noto Serif JP', serif; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-author { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+.status-pill { display: inline-block; font-size: 10px; padding: 2px 10px; border-radius: 20px; margin-top: 6px; font-weight: 500; }
+.pill-reading { background: var(--blue-bg); color: var(--blue); }
+.pill-done { background: var(--green-bg); color: var(--green); }
+.pill-want { background: var(--gray-bg); color: var(--ink2); }
+.progress-track { margin-top: 8px; background: var(--bg); border-radius: 3px; height: 4px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 3px; transition: width 0.4s; }
+.progress-text { font-size: 10px; color: var(--ink3); margin-top: 3px; }
+
+/* Empty */
+.empty { text-align: center; padding: 48px 20px; color: var(--ink3); }
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-text { font-size: 14px; line-height: 1.7; }
+
+/* Stats */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.stat-num { font-family: 'Noto Serif JP', serif; font-size: 28px; font-weight: 600; color: var(--accent); }
+.stat-lbl { font-size: 11px; color: var(--ink3); margin-top: 2px; }
+.chart-area { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; }
+.chart-title { font-size: 12px; font-weight: 500; color: var(--ink2); margin-bottom: 12px; }
+.bar-wrap { display: flex; align-items: flex-end; gap: 6px; height: 100px; }
+.bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+.bar-body { width: 100%; background: linear-gradient(180deg, var(--accent2), var(--accent)); border-radius: 3px 3px 0 0; min-height: 2px; transition: height 0.5s; }
+.bar-lbl { font-size: 9px; color: var(--ink3); }
+.bar-num { font-size: 10px; color: var(--ink2); }
+
+/* FAB */
+.fab {
+  position: fixed; bottom: 24px; right: calc(50% - 240px + 16px);
+  width: 54px; height: 54px; border-radius: 50%;
+  background: var(--accent); color: white; border: none;
+  font-size: 26px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(139,69,19,0.35); z-index: 10; transition: transform 0.15s;
+}
+.fab:hover { transform: scale(1.05); }
+@media (max-width: 480px) { .fab { right: 16px; } }
+
+/* ======= MODAL ======= */
+.overlay { position: fixed; inset: 0; background: rgba(26,18,8,0.4); z-index: 20; display: none; align-items: flex-end; justify-content: center; }
+.overlay.show { display: flex; }
+.modal { background: var(--surface); border-radius: 20px 20px 0 0; width: 100%; max-width: 480px; padding: 24px 20px 32px; max-height: 88vh; overflow-y: auto; }
+.modal-title { font-family: 'Noto Serif JP', serif; font-size: 18px; font-weight: 600; margin-bottom: 20px; color: var(--ink); }
+.form-lbl { font-size: 12px; color: var(--ink2); margin-bottom: 5px; display: block; }
+.form-field { margin-bottom: 14px; }
+.form-input, .form-select, .form-textarea {
+  width: 100%; padding: 10px 14px; border: 1px solid var(--border2); border-radius: var(--radius-sm);
+  font-size: 14px; color: var(--ink); background: var(--bg); font-family: 'Noto Sans JP', sans-serif;
+  outline: none; transition: border-color 0.15s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+.form-textarea { min-height: 100px; resize: vertical; line-height: 1.6; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-row { display: flex; gap: 10px; margin-top: 8px; }
+.btn-primary { flex: 1; padding: 12px; background: var(--accent); color: white; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; transition: background 0.15s; }
+.btn-primary:hover { background: #7a3c10; }
+.btn-secondary { flex: 1; padding: 12px; background: none; color: var(--ink2); border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 14px; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+
+/* ======= DETAIL ======= */
+.detail-screen { position: fixed; inset: 0; background: var(--bg); z-index: 30; display: none; flex-direction: column; overflow-y: auto; max-width: 480px; margin: 0 auto; }
+.detail-screen.show { display: flex; }
+.detail-nav { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; }
+.back-btn { background: none; border: none; cursor: pointer; font-size: 22px; color: var(--ink2); line-height: 1; padding: 2px; }
+.detail-nav-title { font-family: 'Noto Serif JP', serif; font-size: 15px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.detail-body { padding: 20px; flex: 1; }
+.detail-hero { display: flex; gap: 16px; margin-bottom: 20px; }
+.detail-cover-lg { width: 80px; height: 110px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 40px; flex-shrink: 0; }
+.detail-hero-info { flex: 1; }
+.detail-book-title { font-family: 'Noto Serif JP', serif; font-size: 17px; font-weight: 600; margin-bottom: 4px; line-height: 1.4; }
+.detail-book-author { font-size: 13px; color: var(--ink2); margin-bottom: 8px; }
+.stars { display: flex; gap: 3px; }
+.star { font-size: 20px; cursor: pointer; color: #DDD; transition: color 0.1s; }
+.star.on { color: #E8A020; }
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+.detail-section-title { font-size: 12px; font-weight: 500; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+.progress-hero { font-family: 'Noto Serif JP', serif; font-size: 32px; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+.page-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.page-inp { width: 80px; padding: 8px 10px; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 14px; text-align: center; color: var(--ink); background: var(--surface); font-family: 'Noto Sans JP', sans-serif; outline: none; }
+.small-btn { padding: 8px 16px; background: var(--accent); color: white; border: none; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+.delete-btn { display: block; width: 100%; margin-top: 8px; padding: 10px; background: none; border: 1px solid #F0A0A0; border-radius: var(--radius-sm); color: #A32D2D; font-size: 13px; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+
+/* Toast */
+.toast { position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%); background: var(--ink); color: white; padding: 10px 20px; border-radius: 50px; font-size: 13px; z-index: 50; opacity: 0; pointer-events: none; transition: opacity 0.2s; white-space: nowrap; }
+.toast.show { opacity: 1; }
+
+/* Loading */
+.loading { display: flex; align-items: center; justify-content: center; padding: 40px; gap: 8px; color: var(--ink3); font-size: 14px; }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Progress tab */
+.progress-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; cursor: pointer; }
+.progress-card-top { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.progress-pct { font-family: 'Noto Serif JP', serif; font-size: 24px; font-weight: 600; color: var(--accent); }
+.add-page-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.add-page-inp { width: 72px; padding: 7px 10px; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; text-align: center; color: var(--ink); background: var(--bg); font-family: 'Noto Sans JP', sans-serif; outline: none; }
+.add-page-lbl { font-size: 12px; color: var(--ink3); flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-logo">📚</div>
+  <div class="auth-title">読書ログ</div>
+  <div class="auth-sub">あなたの読書の記録を、<br>どこからでも。</div>
+  <button class="google-btn" onclick="signIn()">
+    <svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.29-8.16 2.29-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+    Googleでログイン
+  </button>
+</div>
+
+<!-- MAIN APP -->
+<div id="main-app">
+  <div class="app-header">
+    <div class="header-top">
+      <span class="header-logo">📚 読書ログ</span>
+      <div class="header-user">
+        <div id="userAvatar"></div>
+        <button class="signout-btn" onclick="signOut()">ログアウト</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('shelf',this)">本棚</button>
+      <button class="tab" onclick="switchTab('progress',this)">進捗</button>
+      <button class="tab" onclick="switchTab('stats',this)">統計</button>
+    </div>
+  </div>
+  <div class="content" id="content"><div class="loading"><div class="spinner"></div>読み込み中...</div></div>
+  <button class="fab" onclick="openAdd()">+</button>
+</div>
+
+<!-- ADD MODAL -->
+<div class="overlay" id="addOverlay">
+  <div class="modal">
+    <div class="modal-title">本を追加</div>
+    <div class="form-field"><label class="form-lbl">タイトル *</label><input class="form-input" id="fTitle" placeholder="本のタイトル" /></div>
+    <div class="form-field"><label class="form-lbl">著者</label><input class="form-input" id="fAuthor" placeholder="著者名" /></div>
+    <div class="form-row">
+      <div class="form-field"><label class="form-lbl">総ページ数</label><input class="form-input" id="fPages" type="number" placeholder="300" /></div>
+      <div class="form-field"><label class="form-lbl">ステータス</label>
+        <select class="form-select" id="fStatus">
+          <option value="reading">読書中</option>
+          <option value="done">読了</option>
+          <option value="want">読みたい</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-field"><label class="form-lbl">表紙の絵文字</label><input class="form-input" id="fEmoji" placeholder="📖" maxlength="2" /></div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="closeAdd()">キャンセル</button>
+      <button class="btn-primary" onclick="addBook()">追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL -->
+<div class="detail-screen" id="detailScreen">
+  <div class="detail-nav">
+    <button class="back-btn" onclick="closeDetail()">←</button>
+    <span class="detail-nav-title" id="detailNavTitle"></span>
+  </div>
+  <div class="detail-body" id="detailBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut as fbSignOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCk69gmlmK8gFNE3pqEYaArb6l7sALRIBs",
+  authDomain: "reading-log-aac3c.firebaseapp.com",
+  projectId: "reading-log-aac3c",
+  storageBucket: "reading-log-aac3c.firebasestorage.app",
+  messagingSenderId: "801720293736",
+  appId: "1:801720293736:web:72d9d13fc4d0cc00ad1edd",
+  measurementId: "G-J5M7CCML08"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let books = [];
+let unsubscribe = null;
+let currentTab = "shelf";
+let detailBookId = null;
+
+// ---- AUTH ----
+window.signIn = async () => {
+  const provider = new GoogleAuthProvider();
+  try { await signInWithPopup(auth, provider); } catch(e) { toast("ログインに失敗しました"); }
+};
+window.signOut = async () => {
+  if (unsubscribe) unsubscribe();
+  await fbSignOut(auth);
+};
+
+onAuthStateChanged(auth, user => {
+  if (user) {
+    currentUser = user;
+    document.getElementById("auth-screen").style.display = "none";
+    document.getElementById("main-app").style.display = "flex";
+    renderAvatar(user);
+    listenBooks();
+  } else {
+    currentUser = null;
+    books = [];
+    document.getElementById("auth-screen").style.display = "flex";
+    document.getElementById("main-app").style.display = "none";
+  }
+});
+
+function renderAvatar(user) {
+  const el = document.getElementById("userAvatar");
+  if (user.photoURL) {
+    el.innerHTML = `<img class="user-avatar" src="${user.photoURL}" />`;
+  } else {
+    const initials = (user.displayName || user.email || "U")[0].toUpperCase();
+    el.innerHTML = `<div class="user-avatar-placeholder">${initials}</div>`;
+  }
+}
+
+// ---- FIRESTORE ----
+function listenBooks() {
+  const uid = currentUser.uid;
+  const q = query(collection(db, "users", uid, "books"), orderBy("createdAt", "desc"));
+  unsubscribe = onSnapshot(q, snap => {
+    books = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+  });
+}
+
+function booksRef() { return collection(db, "users", currentUser.uid, "books"); }
+function bookRef(id) { return doc(db, "users", currentUser.uid, "books", id); }
+
+window.addBook = async () => {
+  const title = document.getElementById("fTitle").value.trim();
+  if (!title) { toast("タイトルを入力してください"); return; }
+  const pages = parseInt(document.getElementById("fPages").value) || 0;
+  const status = document.getElementById("fStatus").value;
+  await addDoc(booksRef(), {
+    title,
+    author: document.getElementById("fAuthor").value.trim() || "不明",
+    pages,
+    current: status === "done" ? pages : 0,
+    status,
+    emoji: document.getElementById("fEmoji").value || "📖",
+    rating: 0,
+    memo: "",
+    createdAt: serverTimestamp()
+  });
+  closeAdd();
+  toast("本を追加しました");
+};
+
+window.saveProgress = async (id) => {
+  const val = parseInt(document.getElementById("curPage").value) || 0;
+  const b = books.find(x => x.id === id);
+  if (!b) return;
+  const newCur = Math.min(val, b.pages);
+  const updates = { current: newCur };
+  if (newCur >= b.pages && b.pages > 0) updates.status = "done";
+  await updateDoc(bookRef(id), updates);
+  toast("進捗を保存しました");
+  openDetail(id);
+};
+
+window.addPageProgress = async (id) => {
+  const inp = document.getElementById("prog_" + id);
+  const add = parseInt(inp?.value) || 0;
+  if (add <= 0) return;
+  const b = books.find(x => x.id === id);
+  if (!b) return;
+  const newCur = Math.min((b.current || 0) + add, b.pages);
+  const updates = { current: newCur };
+  if (newCur >= b.pages && b.pages > 0) updates.status = "done";
+  await updateDoc(bookRef(id), updates);
+  inp.value = "";
+  toast(`+${add}ページ記録しました`);
+};
+
+window.saveMemo = async (id) => {
+  const memo = document.getElementById("memoArea").value;
+  await updateDoc(bookRef(id), { memo });
+  toast("メモを保存しました");
+};
+
+window.setRating = async (id, val) => {
+  await updateDoc(bookRef(id), { rating: val });
+  openDetail(id);
+};
+
+window.updateStatus = async (id, status) => {
+  const b = books.find(x => x.id === id);
+  const updates = { status };
+  if (status === "done" && b && b.pages) updates.current = b.pages;
+  await updateDoc(bookRef(id), updates);
+};
+
+window.deleteBook = async (id) => {
+  await deleteDoc(bookRef(id));
+  closeDetail();
+  toast("本を削除しました");
+};
+
+// ---- UI ----
+window.switchTab = (tab, el) => {
+  currentTab = tab;
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  el.classList.add("active");
+  render();
+};
+
+function render() {
+  if (currentTab === "shelf") renderShelf();
+  else if (currentTab === "progress") renderProgress();
+  else renderStats();
+}
+
+function coverBg(status) {
+  return { reading: "#E6F1FB", done: "#EAF3DE", want: "#F1EFE8" }[status] || "#F1EFE8";
+}
+
+function renderShelf() {
+  const c = document.getElementById("content");
+  const groups = { reading: [], done: [], want: [] };
+  books.forEach(b => (groups[b.status] || groups.want).push(b));
+  let html = `<div class="search-wrap"><span style="color:var(--ink3);font-size:14px">🔍</span><input placeholder="検索..." oninput="filterBooks(this.value)" /></div>`;
+  const labels = { reading: "読書中", done: "読了", want: "読みたい" };
+  ["reading","done","want"].forEach(s => {
+    if (!groups[s].length) return;
+    html += `<div class="section-label">${labels[s]} (${groups[s].length})</div>`;
+    groups[s].forEach(b => {
+      const pct = b.pages ? Math.round((b.current||0)/b.pages*100) : 0;
+      html += `<div class="book-card" onclick="openDetail('${b.id}')">
+        <div class="book-cover" style="background:${coverBg(b.status)}">${b.emoji||"📖"}</div>
+        <div class="book-info">
+          <div class="book-title">${b.title}</div>
+          <div class="book-author">${b.author}</div>
+          <span class="status-pill pill-${b.status}">${labels[b.status]}</span>
+          ${b.status==="reading"&&b.pages?`<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><div class="progress-text">${b.current||0}/${b.pages}ページ (${pct}%)</div>`:""}
+        </div>
+      </div>`;
+    });
+  });
+  if (!books.length) html = `<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">まだ本がありません。<br>+ボタンで追加しましょう。</div></div>`;
+  c.innerHTML = html;
+}
+
+function renderProgress() {
+  const c = document.getElementById("content");
+  const reading = books.filter(b => b.status === "reading");
+  if (!reading.length) { c.innerHTML = `<div class="empty"><div class="empty-icon">📖</div><div class="empty-text">読書中の本がありません。</div></div>`; return; }
+  c.innerHTML = reading.map(b => {
+    const pct = b.pages ? Math.round((b.current||0)/b.pages*100) : 0;
+    return `<div class="progress-card" >
+      <div class="progress-card-top">
+        <div style="width:44px;height:60px;border-radius:4px;background:${coverBg(b.status)};display:flex;align-items:center;justify-content:center;font-size:22px">${b.emoji||"📖"}</div>
+        <div style="flex:1;min-width:0"><div class="book-title">${b.title}</div><div class="book-author">${b.author}</div></div>
+        <div class="progress-pct">${pct}%</div>
+      </div>
+      <div class="progress-track" style="height:6px"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-top:4px"><span>${b.current||0}ページ</span><span>残り${b.pages-(b.current||0)}ページ</span></div>
+      <div class="add-page-row">
+        <span class="add-page-lbl">今日読んだページ数:</span>
+        <input class="add-page-inp" type="number" id="prog_${b.id}" placeholder="0" />
+        <button class="small-btn" onclick="addPageProgress('${b.id}')">追加</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderStats() {
+  const c = document.getElementById("content");
+  const done = books.filter(b => b.status==="done");
+  const reading = books.filter(b => b.status==="reading");
+  const totalPages = done.reduce((s,b) => s+(b.pages||0), 0);
+  const rated = done.filter(b => b.rating);
+  const avgRating = rated.length ? (rated.reduce((s,b)=>s+b.rating,0)/rated.length).toFixed(1) : "–";
+
+  const months = {};
+  const now = new Date();
+  for (let i=5;i>=0;i--) {
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    months[d.toISOString().slice(0,7)] = 0;
+  }
+  done.forEach(b => {
+    if (b.createdAt?.seconds) {
+      const k = new Date(b.createdAt.seconds*1000).toISOString().slice(0,7);
+      if (months[k]!==undefined) months[k]++;
+    }
+  });
+  const maxV = Math.max(...Object.values(months), 1);
+  const bars = Object.entries(months).map(([k,v]) => {
+    const h = Math.max(v/maxV*80, v?6:2);
+    const mon = (new Date(k+"-01").getMonth()+1)+"月";
+    return `<div class="bar-col"><div class="bar-num" style="opacity:${v?1:0.3}">${v||""}</div><div class="bar-body" style="height:${h}px"></div><div class="bar-lbl">${mon}</div></div>`;
+  }).join("");
+
+  c.innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num">${done.length}</div><div class="stat-lbl">読了冊数</div></div>
+      <div class="stat-card"><div class="stat-num">${reading.length}</div><div class="stat-lbl">読書中</div></div>
+      <div class="stat-card"><div class="stat-num">${totalPages.toLocaleString()}</div><div class="stat-lbl">総ページ数（読了）</div></div>
+      <div class="stat-card"><div class="stat-num">${avgRating}</div><div class="stat-lbl">平均評価</div></div>
+    </div>
+    <div class="chart-area">
+      <div class="chart-title">月別読了冊数</div>
+      <div class="bar-wrap">${bars}</div>
+    </div>
+    ${books.filter(b=>b.status==="want").length ? `
+    <div class="section-label">読みたい本</div>
+    ${books.filter(b=>b.status==="want").map(b=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="openDetail('${b.id}')">
+        <span style="font-size:20px">${b.emoji||"📖"}</span>
+        <div><div style="font-size:14px;color:var(--ink)">${b.title}</div><div style="font-size:12px;color:var(--ink2)">${b.author}</div></div>
+      </div>`).join("")}` : ""}
+  `;
+}
+
+window.openDetail = (id) => {
+  const b = books.find(x => x.id === id);
+  if (!b) return;
+  detailBookId = id;
+  document.getElementById("detailNavTitle").textContent = b.title;
+  const pct = b.pages ? Math.round((b.current||0)/b.pages*100) : 0;
+  const statusLabels = { reading:"読書中", done:"読了", want:"読みたい" };
+  const statusOpts = ["reading","done","want"].map(s=>`<option value="${s}" ${b.status===s?"selected":""}>${statusLabels[s]}</option>`).join("");
+  const stars = [1,2,3,4,5].map(i=>`<span class="star ${(b.rating||0)>=i?"on":""}" onclick="setRating('${id}',${i})">★</span>`).join("");
+  document.getElementById("detailBody").innerHTML = `
+    <div class="detail-hero">
+      <div class="detail-cover-lg" style="background:${coverBg(b.status)}">${b.emoji||"📖"}</div>
+      <div class="detail-hero-info">
+        <div class="detail-book-title">${b.title}</div>
+        <div class="detail-book-author">${b.author}</div>
+        <select class="form-select" style="font-size:13px;margin-bottom:8px" onchange="updateStatus('${id}',this.value)">${statusOpts}</select>
+        <div class="stars">${stars}</div>
+      </div>
+    </div>
+    <hr class="divider" />
+    ${b.pages ? `
+    <div class="detail-section-title">読書進捗</div>
+    <div class="progress-hero">${pct}%</div>
+    <div class="progress-track" style="height:6px;margin-bottom:8px"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);margin-bottom:10px"><span>${b.current||0}ページ</span><span>残り${b.pages-(b.current||0)}ページ</span></div>
+    <div class="page-row">
+      <input class="page-inp" type="number" id="curPage" value="${b.current||0}" min="0" max="${b.pages}" />
+      <span style="font-size:13px;color:var(--ink2)">/ ${b.pages}ページ</span>
+      <button class="small-btn" onclick="saveProgress('${id}')">保存</button>
+    </div>
+    <hr class="divider" />` : ""}
+    <div class="detail-section-title">感想・メモ</div>
+    <textarea class="form-textarea" id="memoArea" placeholder="読んだ感想やメモ...">${b.memo||""}</textarea>
+    <div style="display:flex;justify-content:flex-end;margin-top:8px">
+      <button class="small-btn" onclick="saveMemo('${id}')">保存</button>
+    </div>
+    <hr class="divider" />
+    <button class="delete-btn" onclick="deleteBook('${id}')">この本を削除する</button>
+  `;
+  document.getElementById("detailScreen").classList.add("show");
+};
+
+window.closeDetail = () => { document.getElementById("detailScreen").classList.remove("show"); };
+window.openAdd = () => { document.getElementById("addOverlay").classList.add("show"); };
+window.closeAdd = () => {
+  document.getElementById("addOverlay").classList.remove("show");
+  ["fTitle","fAuthor","fPages","fEmoji"].forEach(id => document.getElementById(id).value = "");
+};
+window.filterBooks = (q) => {
+  const lq = q.toLowerCase();
+  document.querySelectorAll(".book-card").forEach(c => { c.style.display = c.textContent.toLowerCase().includes(lq) ? "flex" : "none"; });
+};
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+window.toast = toast;
+</script>
+</body>
+</html>
